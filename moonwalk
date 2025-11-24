@@ -1,0 +1,89 @@
+--// Moonwalk Mode (Manual 30° Control - Extra Fast Response) //--
+local player = game.Players.LocalPlayer
+local PlayerGui = player:WaitForChild("PlayerGui")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local char = player.Character or player.CharacterAdded:Wait()
+local humanoid = char:WaitForChild("Humanoid")
+local root = char:WaitForChild("HumanoidRootPart")
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+gui.Parent = PlayerGui
+local toggleButton = Instance.new("TextButton")
+toggleButton.Size = UDim2.new(0, 45, 0, 45)
+toggleButton.Position = UDim2.new(1, -60, 1, -110)
+toggleButton.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+toggleButton.Text = "R"
+toggleButton.TextColor3 = Color3.new(1, 1, 1)
+toggleButton.TextScaled = true
+toggleButton.BorderSizePixel = 0
+toggleButton.Parent = gui
+-- Variabel
+local moonwalk = false
+local baseYaw = 0
+local currentYaw = 0
+local maxTurn = 30 -- градусов влево/вправо максимум
+local turnSpeed = 350
+local returnSpeed = 300
+local turningLeft, turningRight = false, false
+-- Fungsi bantu
+local function getYaw(cf)
+local _, y, _ = cf:ToEulerAnglesYXZ()
+return math.deg(y)
+end
+local function setYaw(cf, yaw)
+local pos = cf.Position
+return CFrame.new(pos) * CFrame.Angles(0, math.rad(yaw), 0)
+end
+-- Toggle mode
+local function toggleMoonwalk()
+moonwalk = not moonwalk
+if moonwalk then
+humanoid.AutoRotate = false
+baseYaw = getYaw(root.CFrame)
+currentYaw = baseYaw
+toggleButton.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+toggleButton.Text = "L"
+else
+humanoid.AutoRotate = true
+toggleButton.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+toggleButton.Text = "R"
+end
+end
+toggleButton.MouseButton1Click:Connect(toggleMoonwalk)
+-- Input (Keyboard)
+UIS.InputBegan:Connect(function(input)
+if not moonwalk then return end
+if input.KeyCode == Enum.KeyCode.D or input.KeyCode == Enum.KeyCode.Right then
+turningRight = true
+elseif input.KeyCode == Enum.KeyCode.A or input.KeyCode == Enum.KeyCode.Left then
+turningLeft = true
+end
+end)
+UIS.InputEnded:Connect(function(input)
+if not moonwalk then return end
+if input.KeyCode == Enum.KeyCode.D or input.KeyCode == Enum.KeyCode.Right then
+turningRight = false
+elseif input.KeyCode == Enum.KeyCode.A or input.KeyCode == Enum.KeyCode.Left then
+turningLeft = false
+end
+end)
+-- Main loop
+RunService.RenderStepped:Connect(function(dt)
+if not moonwalk then return end
+if turningLeft then
+currentYaw = currentYaw - turnSpeed * dt
+if currentYaw baseYaw + maxTurn then
+currentYaw = baseYaw + maxTurn
+end
+else
+-- плавно возвращаемся в центр
+if currentYaw > baseYaw then
+currentYaw = currentYaw - returnSpeed * dt
+if currentYaw baseYaw then currentYaw = baseYaw end
+end
+end
+root.CFrame = setYaw(root.CFrame, currentYaw)
+end)
